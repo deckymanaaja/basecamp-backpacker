@@ -11,6 +11,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property int $id
  * @property int $user_id
  * @property string $nama_ketua
+ * @property int $umur_ketua
+ * @property string $jenis_kelamin
+ * @property string $kontak
+ * @property string $kontak_darurat
+ * @property string $jenis_identitas
+ * @property string $tanggal_mulai
+ * @property string $tanggal_selesai
+ * @property string $file_identitas
+ * @property string $surat_sehat
  * @property string $status
  */
 class PendaftaranPendakian extends Model
@@ -36,6 +45,11 @@ class PendaftaranPendakian extends Model
 
     public function anggota()
     {
-        return $this->hasMany(PendakianAnggota::class);
+        return $this->hasMany(PendakianAnggota::class, 'pendaftaran_pendakian_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }
