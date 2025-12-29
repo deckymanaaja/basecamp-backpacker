@@ -3,7 +3,7 @@
 <header id="header" class="header fixed-top d-flex align-items-center">
     <div class="d-flex align-items-center justify-content-between">
         <a href="{{ route('index') }}" class="logo d-flex align-items-center">
-            <img src="{{ asset('assets/img/logofibernet.png') }}" alt="fibernet" width="50%" />
+            <img src="{{ asset('assets/img/bc-removebg-preview.png') }}" alt="fibernet" />
             {{-- <span class="d-none d-lg-block">FIBERNET</span> --}}
         </a>
         <i class="bi bi-list toggle-sidebar-btn"></i>
