@@ -82,7 +82,10 @@
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label">Roles</label>
-                                                        <input type="text" class="form-control" name="roles" value="{{ $user->roles }}" required>
+                                                        <select name="roles" class="form-control" required>
+                                                            <option value="ADMIN" {{ $user->roles === 'ADMIN' ? 'selected' : '' }}>ADMIN</option>
+                                                            <option value="USER"  {{ $user->roles === 'USER'  ? 'selected' : '' }}>USER</option>
+                                                        </select>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer">

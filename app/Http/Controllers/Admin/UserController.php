@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -30,20 +31,38 @@ class UserController extends Controller
         $request->validate([
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:8|confirmed',
-            'roles' => 'required|string'
+            'roles'    => 'required|in:ADMIN,USER',
         ]);
 
-        dd($request->all());
+        DB::beginTransaction();
 
-        $user = User::create([
-            'username' => $request->username,
-            'password' => Hash::make($request->password),
-            'roles' => $request->roles
-        ]);
+        try {
+            $user = User::create([
+                'username' => $request->username,
+                'password' => Hash::make($request->password), // SAMA DENGAN REGISTER
+                'roles'    => strtoupper($request->roles),
+            ]);
 
-        Log::info('[ADMIN] Tambah user', ['user_id' => $user->id, 'admin_id' => auth()->id()]);
+            DB::commit();
 
-        return back()->with('success', 'User berhasil ditambahkan.');
+            Log::info('[ADMIN] Tambah user', [
+                'user_id'  => $user->id,
+                'roles'    => $user->roles,
+                'admin_id' => auth()->id(),
+            ]);
+
+            return back()->with('success', 'User berhasil ditambahkan.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            Log::error('[ADMIN] Gagal tambah user', [
+                'error'    => $e->getMessage(),
+                'admin_id' => auth()->id(),
+            ]);
+
+            return back()->with('error', 'Gagal menambahkan user.');
+        }
     }
 
     /**

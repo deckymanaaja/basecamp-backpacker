@@ -37,7 +37,7 @@ class HomeController extends Controller
 
             Log::info('Authenticated user accessing homepage', [
                 'username' => $user->username,
-                'role' => $user->role
+                'role' => $user->roles
             ]);
 
             /**
@@ -51,7 +51,7 @@ class HomeController extends Controller
             ];
 
             // Jika admin → redirect dashboard admin
-            if (in_array($user->role, $adminRoles)) {
+            if (in_array($user->roles, $adminRoles)) {
                 Log::info('Redirecting admin to dashboard');
                 return redirect()->route('admin.dashboard');
             }

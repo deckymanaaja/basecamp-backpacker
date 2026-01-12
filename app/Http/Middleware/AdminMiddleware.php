@@ -31,7 +31,7 @@ class AdminMiddleware
                 ->with('error', 'Silakan login terlebih dahulu');
         }
 
-        if (Auth::user()->roles !== 'admin') {
+        if (Auth::user()->roles !== 'ADMIN') {
             Log::error('Akses admin ditolak: bukan admin', [
                 'user_id' => Auth::id(),
                 'role' => Auth::user()->roles

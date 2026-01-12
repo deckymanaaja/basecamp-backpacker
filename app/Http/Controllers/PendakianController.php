@@ -28,35 +28,81 @@ class PendakianController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'namaLengkap' => 'required|string|max:255',
-            'umur' => 'required|integer|min:17',
-            'jenisKelamin' => 'required',
-            'kontak' => 'required',
-            'kontakDarurat' => 'required',
-            'jenisIdentitas' => 'required',
-            'tanggalPendakianMulai' => 'required|date',
-            'tanggalPendakianSelesai' => 'required|date|after_or_equal:tanggalPendakianMulai',
-            'fotoKtp' => 'required|file',
-            'suratSehat' => 'required|file',
-            'memberCount' => 'required|integer|min:2'
+        Log::info('[PENDAKIAN] Submit registrasi', [
+            'user_id' => auth()->id(),
+            'ip' => $request->ip(),
         ]);
 
-        Log::info('[PENDAKIAN] Submit registrasi', [
-            'user_id' => Auth::id(),
-            'ip' => $request->ip()
+        $request->validate([
+            // Ketua
+            'namaLengkap' => 'required|string',
+            'umur' => 'required|integer|min:17',
+            'jenisKelamin' => 'required|in:Laki-laki,Perempuan',
+            'kontak' => 'required|string',
+            'kontakDarurat' => 'required|string',
+            'jenisIdentitas' => 'required|string',
+
+            // Jadwal
+            'tanggalPendakianMulai' => 'required|date',
+            'tanggalPendakianSelesai' => 'required|date|after_or_equal:tanggalPendakianMulai',
+
+            // File
+            'fotoKtp' => [
+                'required',
+                'file',
+                'max:5120',
+                'mimetypes:application/zip,application/x-rar-compressed,application/octet-stream'
+            ],
+
+            'suratSehat' => [
+                'required',
+                'file',
+                'max:2048',
+                'mimes:jpg,jpeg,png,pdf'
+            ],
+
+            // Anggota
+            'memberCount' => 'required|integer|min:2|max:14',
+        ]);
+
+
+        Log::info('FILE DEBUG', [
+            'ktp_valid' => $request->file('fotoKtp')->isValid(),
+            'ktp_mime' => $request->file('fotoKtp')->getMimeType(),
+            'ktp_ext' => $request->file('fotoKtp')->getClientOriginalExtension(),
+            'surat_valid' => $request->file('suratSehat')->isValid(),
+            'surat_mime' => $request->file('suratSehat')->getMimeType(),
         ]);
 
         DB::beginTransaction();
 
         try {
-            // Upload dokumen
-            $ktpPath = $request->file('fotoKtp')->store('pendakian/ktp', 'public');
-            $sehatPath = $request->file('suratSehat')->store('pendakian/surat_sehat', 'public');
 
-            // Simpan ketua
+            $ktp = $request->file('fotoKtp');
+            $surat = $request->file('suratSehat');
+
+            if (!$ktp->isValid() || !$surat->isValid()) {
+                throw new \Exception('File upload tidak valid');
+            }
+
+            $fileIdentitas = $ktp->storeAs(
+                'pendakian/ktp',
+                $ktp->hashName(),
+                'public'
+            );
+
+            $suratSehat = $surat->storeAs(
+                'pendakian/surat_sehat',
+                $surat->hashName(),
+                'public'
+            );
+
+            if (!$fileIdentitas || !$suratSehat) {
+                throw new \Exception('Gagal menyimpan file (path kosong)');
+            }
+
             $pendaftaran = PendaftaranPendakian::create([
-                'user_id' => Auth::id(),
+                'user_id' => auth()->id(),
                 'nama_ketua' => $request->namaLengkap,
                 'umur_ketua' => $request->umur,
                 'jenis_kelamin' => $request->jenisKelamin,
@@ -65,39 +111,26 @@ class PendakianController extends Controller
                 'jenis_identitas' => $request->jenisIdentitas,
                 'tanggal_mulai' => $request->tanggalPendakianMulai,
                 'tanggal_selesai' => $request->tanggalPendakianSelesai,
-                'file_identitas' => $ktpPath,
-                'surat_sehat' => $sehatPath,
-                'status' => 'pending'
+                'file_identitas' => $fileIdentitas,
+                'surat_sehat' => $suratSehat,
+                'status' => 'pending',
             ]);
-
-            // Simpan anggota
-            for ($i = 1; $i <= $request->memberCount; $i++) {
-                PendakianAnggota::create([
-                    'pendaftaran_pendakian_id' => $pendaftaran->id,
-                    'nama' => $request->input("member_name_$i"),
-                    'umur' => $request->input("member_age_$i"),
-                    'jenis_kelamin' => $request->input("member_gender_$i"),
-                ]);
-            }
 
             DB::commit();
 
-            Log::info('[PENDAKIAN] Registrasi berhasil', [
-                'pendaftaran_id' => $pendaftaran->id,
-                'user_id' => Auth::id()
-            ]);
+            return back()->with('success', 'Pendaftaran pendakian berhasil dikirim.');
 
-            return redirect()->back()->with('success', 'Pendaftaran berhasil, menunggu verifikasi admin.');
+        } catch (\Throwable $e) {
 
-        } catch (\Exception $e) {
             DB::rollBack();
 
-            Log::error('[PENDAKIAN] Gagal registrasi', [
+            Log::error('[PENDAKIAN] Gagal submit', [
                 'error' => $e->getMessage(),
-                'user_id' => Auth::id()
+                'file_identitas' => $fileIdentitas ?? null,
+                'surat_sehat' => $suratSehat ?? null,
             ]);
 
-            return back()->withErrors('Terjadi kesalahan sistem.');
+            return back()->withErrors('Terjadi kesalahan saat menyimpan data.');
         }
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -62,8 +63,8 @@ class AuthController extends Controller
             return back()->with('error', 'Username tidak ditemukan');
         }
 
-        // Cocokkan password MD5
-        if ($user->password !== md5($request->password)) {
+        // Verifikasi password
+        if (!$this->verifyPassword($user, $request->password)) {
             Log::error('Login gagal: password salah', [
                 'username' => $request->username
             ]);
@@ -87,7 +88,7 @@ class AuthController extends Controller
         ]);
 
         // Redirect berdasarkan role
-        if ($user->roles === 'admin') {
+        if (strtoupper($user->roles) === 'ADMIN') {
             Log::info('Redirect ke dashboard admin');
 
             return redirect('/admin/dashboard')
@@ -122,19 +123,16 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         Log::info('Proses registrasi dimulai', [
-            'username' => $request->username,
-            'email' => $request->email
+            'username' => $request->username
         ]);
 
-        // Validasi input
         $validator = Validator::make($request->all(), [
             'username' => 'required|string|unique:users,username',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
+            'password' => 'required|min:6|confirmed',
         ]);
 
         if ($validator->fails()) {
-            Log::warning('Validasi registrasi gagal', $validator->errors()->toArray());
+            Log::warning('Validasi register gagal', $validator->errors()->toArray());
 
             return back()
                 ->withErrors($validator)
@@ -146,15 +144,15 @@ class AuthController extends Controller
         try {
             $user = User::create([
                 'username' => $request->username,
-                'email'    => $request->email,
-                'password' => md5($request->password), // MD5 sesuai permintaan
-                'roles'    => 'user',
+                'password' => Hash::make($request->password), // konsisten dengan login
+                'roles'    => 'USER', // DEFAULT ROLE
             ]);
 
             DB::commit();
 
             Log::info('Registrasi berhasil', [
-                'user_id' => $user->id
+                'user_id' => $user->id,
+                'roles'   => 'USER'
             ]);
 
             return redirect()->route('login')
@@ -186,5 +184,33 @@ class AuthController extends Controller
 
         return redirect()->route('login')
             ->with('success', 'Berhasil logout');
+    }
+
+    private function verifyPassword(User $user, string $plainPassword): bool
+    {
+        $hashedPassword = $user->password;
+
+        // 1️⃣ Jika bcrypt / argon
+        if (Hash::needsRehash($hashedPassword) === false) {
+            if (Hash::check($plainPassword, $hashedPassword)) {
+                return true;
+            }
+        }
+
+        // 2️⃣ Legacy MD5
+        if ($hashedPassword === md5($plainPassword)) {
+
+            // auto upgrade ke bcrypt
+            $user->password = Hash::make($plainPassword);
+            $user->save();
+
+            Log::info('Password MD5 di-upgrade ke bcrypt', [
+                'user_id' => $user->id
+            ]);
+
+            return true;
+        }
+
+        return false;
     }
 }

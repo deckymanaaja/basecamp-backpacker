@@ -41,32 +41,32 @@
                 justify-content: center;
                 align-items: center;
                 /* DITINGKATKAN: Menaikkan max-width untuk membuat logo jauh lebih besar */
-                max-width: 350px; 
+                max-width: 350px;
                 /* Meningkatkan margin bawah agar jaraknya lebih jelas dari card */
-                margin: 0 auto 0 auto; 
-                padding: 1rem 0; 
+                margin: 0 auto 0 auto;
+                padding: 1rem 0;
             }
-            
+
             .logo-img {
                 /* Mengatur logo agar memiliki ukuran lebih dominan */
-                width: 100%; 
-                height: auto; 
+                width: 100%;
+                height: auto;
                 /* Meningkatkan max-height agar logo lebih terlihat jika gambarnya vertikal */
-                max-height: 500px; 
-                object-fit: contain; 
+                max-height: 500px;
+                object-fit: contain;
                 transition: transform 0.3s ease;
             }
-            
+
             .logo-img:hover {
-                transform: scale(1.03); 
+                transform: scale(1.03);
             }
-            
+
             /* Penyesuaian Judul */
             .card-title {
                 color: #344767;
                 font-weight: 700;
                 margin-bottom: 0.5rem;
-                font-size: 1.5rem !important; 
+                font-size: 1.5rem !important;
             }
 
             .btn-primary {
@@ -91,7 +91,7 @@
                 border-top-right-radius: 8px;
                 border-bottom-right-radius: 8px;
             }
-            
+
             #togglePassword {
                 border-top-left-radius: 0;
                 border-bottom-left-radius: 0;
@@ -113,14 +113,14 @@
                     <div class="container">
                         <div class="row justify-content-center">
                             <div class="col-lg-4 col-md-6">
-                                
+
                                 {{-- Logo UNPAM - Ditempatkan di sini --}}
                                 <div class="logo-container">
                                     <a href="{{ route('login') }}" class="logo d-flex align-items-center">
                                         <img src="{{ asset('assets/img/bc-removebg-preview.png') }}" alt="Logo Fibernet / Unpam" style="max-height: 250px;" class="logo-img">
                                     </a>
                                 </div>
-                                
+
                                 <div class="card mb-3">
                                     <div class="card-body">
                                         <div class="pt-4 pb-2">
@@ -152,14 +152,23 @@
                                                     </button>
                                                 </div>
                                                 @error('password')
-                                                    <div class="invalid-feedback d-block">{{ $message }}</div> 
+                                                    <div class="invalid-feedback d-block">{{ $message }}</div>
                                                 @enderror
                                             </div>
 
                                             <div class="col-12 mt-4">
                                                 <button class="btn btn-primary w-100" type="submit">Masuk ke Sistem</button>
                                             </div>
-                                            
+
+                                            <div class="col-12 mt-3">
+                                                <p class="text-center small">
+                                                    Belum punya akun?
+                                                    <a href="{{ route('register') }}" class="fw-bold text-primary">
+                                                        Daftar di sini
+                                                    </a>
+                                                </p>
+                                            </div>
+
                                             <div class="col-12 mt-3">
                                                 <p class="text-center small text-muted">&copy; 2025 Basecamp Backpaker - UNPAM.</p>
                                             </div>

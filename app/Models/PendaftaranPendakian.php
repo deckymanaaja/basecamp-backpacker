@@ -40,7 +40,7 @@ class PendaftaranPendakian extends Model
         'tanggal_selesai',
         'file_identitas',
         'surat_sehat',
-        'status'
+        'status',
     ];
 
     public function anggota()

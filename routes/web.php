@@ -24,6 +24,8 @@ Route::get('/', [HomeController::class, 'index'])->name('index');
 Route::get('/login', [AuthController::class, 'viewLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/register', [AuthController::class, 'viewRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register']);
 
 /*
 |--------------------------------------------------------------------------
@@ -31,8 +33,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 |--------------------------------------------------------------------------
 | Bisa diakses tanpa login
 */
-Route::get('/pendakian/daftar', [PendakianController::class, 'create'])
-    ->name('pendakian.register');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/pendakian/daftar', [PendakianController::class, 'create'])
+        ->name('pendakian.register');
+});
 
 /*
 |--------------------------------------------------------------------------
